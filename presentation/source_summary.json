@@ -1,0 +1,81 @@
+{
+  "participants": 2,
+  "recordings_per_participant": 30,
+  "expected_reps_per_recording": 10,
+  "recordings": 60,
+  "expected_reps": 600,
+  "development_recordings": 48,
+  "test_recordings": 12,
+  "development_candidate_swings": 485,
+  "test_candidate_swings": 116,
+  "metrics": [
+    {
+      "name": "Decision tree",
+      "accuracy": 0.9568965517241379,
+      "precision": 0.9629629629629629,
+      "recall": 0.959349593495935,
+      "f1": 0.9587471352177235
+    },
+    {
+      "name": "Random forest",
+      "accuracy": 0.9913793103448276,
+      "precision": 0.991869918699187,
+      "recall": 0.9904761904761905,
+      "f1": 0.9910538557881553
+    }
+  ],
+  "confusion_matrices": [
+    [
+      [
+        36,
+        5,
+        0
+      ],
+      [
+        0,
+        40,
+        0
+      ],
+      [
+        0,
+        0,
+        35
+      ]
+    ],
+    [
+      [
+        41,
+        0,
+        0
+      ],
+      [
+        0,
+        40,
+        0
+      ],
+      [
+        0,
+        1,
+        34
+      ]
+    ]
+  ],
+  "count_exact_agreement": 35,
+  "count_recordings": 48,
+  "count_mae": 0.4791666666666667,
+  "slide_seconds": [
+    30,
+    45,
+    45,
+    45,
+    35,
+    40,
+    45,
+    45,
+    45,
+    45,
+    60,
+    120
+  ],
+  "total_seconds": 600
+}
