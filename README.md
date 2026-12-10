@@ -1,10 +1,8 @@
 # Pickleball Swing Detector
 
-SensorLogger accelerometer and gyroscope data for exploring and classifying backhand, forehand, and overhead swings. See [plan.md](plan.md) for the pipeline and milestones.
+SensorLogger accelerometer and gyroscope analysis for **backhand, forehand, overhead, forehand slice, and backhand slice**. The complete workflow lives in [data_exploration.ipynb](data_exploration.ipynb). See [plan.md](plan.md) for the original architecture and milestones.
 
-## Notebook workflow
-
-Open [data_exploration.ipynb](data_exploration.ipynb) in VS Code or JupyterLab. All loading code, quality checks, feature extraction, plots, and processing tests live in the notebook. Tables and chart outputs are saved with it; no external exploration report is generated.
+## Run the notebook
 
 Use Python 3.11 or newer:
 
@@ -15,45 +13,53 @@ python -m pip install -r requirements.txt
 jupyter lab data_exploration.ipynb
 ```
 
-In VS Code, select the project's `.venv` Python environment as the notebook kernel. Run cells from top to bottom. The notebook locates `dataset/manifest.csv` from the project root or a subdirectory. Inline Altair charts need internet access to load their JavaScript renderer.
+In VS Code, open the notebook, select the project's `.venv` Python kernel, and run cells from top to bottom. Inline Altair charts need internet access for their JavaScript renderer. Tables, metrics, plots, and checks are saved inside the notebook; no separate HTML report is generated. Fitted model objects are recreated by rerunning the training cells.
 
-## Notebook contents
+## Data layout
 
-1. Manifest inspection and recording counts.
-2. Sensor loading, timestamp validation, sampling rates, and gap checks.
-3. Provisional recording-level development/test split.
-4. Sensor alignment at 100 Hz and magnitude calculation.
-5. A configurable full-recording signal plot.
-6. Example axis and magnitude traces for each stroke/device combination.
-7. A configurable magnitude-based rep counter, per-recording count checks, and annotated review plots.
-8. Extraction of 56 features per development recording.
-9. Feature distributions, scatterplots, and correlations.
-10. Synthetic processing checks, observations, and next steps.
-11. Candidate-swing feature extraction and grouped feature selection.
-12. Decision tree and random forest tuning and held-out classification evaluation.
+ZIPs are in `archives/<category>/`; extracted CSVs are in `dataset/<category>/<recording>/`.
 
-The original three-class dataset contains 60 recordings: 20 per stroke. The notebook explores 48 development recordings and reserves 12 for testing. Test signals receive quality checks but are excluded from development feature exploration; their swing features are extracted only for the final fixed-model evaluation. Exact duplicate sensor files stay in one split.
+| Category | Recordings | Use |
+| --- | ---: | --- |
+| `backhand` | 20 | Single-stroke training/evaluation |
+| `forehand` | 20 | Single-stroke training/evaluation |
+| `overhead` | 20 | Single-stroke training/evaluation |
+| `backhand_slice` | 19 | Single-stroke training/evaluation |
+| `forehand_slice` | 20 | Single-stroke training/evaluation |
+| `unlabeled` | 2 | Separate sequence replay only |
 
-## Additional recordings
+The notebook combines [dataset/manifest.csv](dataset/manifest.csv), containing the original 60 recordings, with [dataset/additional_manifest.csv](dataset/additional_manifest.csv), containing 39 slice recordings and two blank-label sequence recordings. All 101 recordings have matching ZIPs and extracted files. The 20 slice recordings supplied as extracted folders have verified ZIP copies created from their CSVs.
 
-The December 10 batch adds 21 recordings, with original ZIPs in `archives/` and extracted CSVs in `dataset/`, using matching subfolders:
+Single-stroke labels come from recording names. The two sequence files keep blank recording-level labels because they contain multiple stroke types. Their user-supplied expected order is kept separately in the notebook for comparison after prediction:
 
-- `backhand_slice/`: 9 recordings.
-- `forehand_slice/`: 10 recordings.
-- `unlabeled/`: 2 recordings named `servefhbhfsbs`, pending individual-swing annotations.
+**overhead → forehand → backhand → forehand slice → backhand slice**
 
-Each recording retains its original filename as its folder name. [dataset/additional_manifest.csv](dataset/additional_manifest.csv) indexes this batch. Slice labels come from the recording names; the two unannotated sequence files have empty class labels. The original [dataset/manifest.csv](dataset/manifest.csv) remains the input for the existing three-class notebook and its saved results. The new recordings have not been added to training or used to change the existing split.
+## Processing and feature exploration
 
-Phone device IDs identify hardware, not participants. Add verified participant/session labels and adjust grouping before evaluating performance on unseen players or sessions. Adding or renaming recordings can change the provisional split; freeze the inventory and split before evaluation.
+The loader checks sensor columns, finite measurements, increasing timestamps, sample rates, and gaps. It aligns accelerometer and gyroscope measurements at 100 Hz over their common coverage, without extrapolation or interpolation across gaps longer than 100 ms. Sensor values remain in native export units.
 
-The exploratory sections summarize whole recordings, including rest periods. The classification sections extract 56 signal features plus duration from each candidate swing window. The prototype rep counter uses smoothed gyroscope magnitude and shared thresholds across all strokes. It compares counts against the collection protocol's expected 10 reps afterward; it does not force that count. All detected windows remain unreviewed.
+The rep counter uses smoothed gyroscope magnitude and shared settings for all classes. It does not receive stroke labels or expected counts. Inspect `count_report` and change `COUNTER_RECORDING_ID` to review numbered peaks and shaded windows. `REP_SETTINGS` controls smoothing, activity thresholds, and timing. All candidate windows remain unreviewed.
 
-Run the notebook, inspect `count_report`, and change `COUNTER_RECORDING_ID` in the rep review cell to inspect another development recording. The plot shows numbered peaks, thresholds, and shaded swing windows alongside acceleration magnitude. `REP_SETTINGS` controls smoothing, thresholds, and timing; after changing settings, rerun the counter definition, batch counting, and review cells. `rep_events` contains candidate swing boundaries in the original elapsed-time coordinate. Review matching counts as well as mismatches before accepting swing windows.
+Recording-level exploration comes first. Classification extracts 56 time/frequency features from each detected swing, plus its duration: 57 candidates. Magnitude and individual x/y/z signals both supply features.
 
-## Classification
+## Five-class classification
 
-Sections 13–17 train decision tree and random forest models for all three strokes. Feature selection compares 8, 16, and all 57 candidate features. Both the selector and classifier are fitted within each development training fold, keeping complete recordings and exact duplicate sensor files together. Depth and leaf size are tuned using mean validation macro F1. Device IDs and other identifiers are excluded from feature inputs.
+Sections 13–17 train decision tree and random forest classifiers using 99 labeled recordings. The deterministic stroke/device split currently assigns 80 recordings to development and 19 to evaluation. All swings from one recording, including exact duplicate sensor fingerprints, stay in the same validation fold.
 
-After configurations are fixed, the notebook processes the 12 reserved recordings and reports swing-level accuracy, macro precision/recall/F1, per-class metrics, confusion matrices, majority-vote recording accuracy, and detection coverage. The selected feature lists, importance plots, tree rules, and predictions are saved as notebook outputs. Fitted pipelines are available in `trained_models` after execution; rerun the notebook to recreate them.
+Four-fold grouped GridSearch compares the top 8, top 16, and all 57 features, along with depth and minimum leaf size. Feature selectors fit only within development training folds; the criterion is mean validation macro F1. Device IDs, labels, review flags, and timestamps are excluded from model inputs. The notebook reports selected features, impurity importance, tree rules, per-class precision/recall/F1, confusion matrices, and detection coverage.
 
-Install the updated `requirements.txt` before running the classification sections; they require scikit-learn. Results are preliminary because swing windows are unreviewed and labels are inherited from their source recordings. Test results use the existing holdout; changes made after inspecting them require a new untouched holdout for a fresh final evaluation.
+The original three-class evaluation recordings were observed in an earlier run. The expanded holdout is therefore a descriptive comparison, not a wholly fresh final benchmark. Participant/session mappings are not verified; these results do not establish performance on unseen people or sessions. Missed reps are not counted as classification errors, and automatically detected windows inherit their recording labels.
+
+## Separate sequence testing
+
+Sections 18–19 replay both recordings in `dataset/unlabeled/` after model settings and feature choices are fixed. Those files never enter training, validation, or the single-stroke evaluation split.
+
+Both models predict each detected swing independently. The displayed model is selected by development validation macro F1. `sequence_comparison` shows predicted orders for both recordings and both models; timelines mark detected windows and predicted classes. Model scores are uncalibrated and should not be treated as verified probabilities of correctness.
+
+The expected order is used only after prediction. No detections or classes are forced to fit it. A positional match rate is shown only when exactly five usable events are detected; a different count requires timing review. An exact sequence match is an order-level check, not timestamp-verified event accuracy.
+
+The notebook includes the original nine signal-processing checks plus sequence comparison, idle-signal, and data-isolation checks. Manually annotate event times and correct boundaries before treating results as final. Sensor-only comparisons remain future work.
+
+## Presentation
+
+[Pickleball_Final_Presentation.pptx](Pickleball_Final_Presentation.pptx) summarizes the current **five-class** experiment and both mixed-sequence tests. It includes 14 slides, speaker notes, actual signal plots, updated confusion matrices, and the unsuccessful full-sequence results. Timing remains eight minutes of presentation plus two minutes of Q&A. [View the slide overview](presentation/slide_overview.png). The builder in `presentation/build_presentation.py` reuses saved notebook results without retraining models.
