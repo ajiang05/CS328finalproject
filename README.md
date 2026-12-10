@@ -32,7 +32,17 @@ In VS Code, select the project's `.venv` Python environment as the notebook kern
 11. Candidate-swing feature extraction and grouped feature selection.
 12. Decision tree and random forest tuning and held-out classification evaluation.
 
-The current dataset contains 60 recordings: 20 per stroke. The notebook explores 48 development recordings and reserves 12 for testing. Test signals receive quality checks but are excluded from development feature exploration; their swing features are extracted only for the final fixed-model evaluation. Exact duplicate sensor files stay in one split.
+The original three-class dataset contains 60 recordings: 20 per stroke. The notebook explores 48 development recordings and reserves 12 for testing. Test signals receive quality checks but are excluded from development feature exploration; their swing features are extracted only for the final fixed-model evaluation. Exact duplicate sensor files stay in one split.
+
+## Additional recordings
+
+The December 10 batch adds 21 recordings, with original ZIPs in `archives/` and extracted CSVs in `dataset/`, using matching subfolders:
+
+- `backhand_slice/`: 9 recordings.
+- `forehand_slice/`: 10 recordings.
+- `unlabeled/`: 2 recordings named `servefhbhfsbs`, pending individual-swing annotations.
+
+Each recording retains its original filename as its folder name. [dataset/additional_manifest.csv](dataset/additional_manifest.csv) indexes this batch. Slice labels come from the recording names; the two unannotated sequence files have empty class labels. The original [dataset/manifest.csv](dataset/manifest.csv) remains the input for the existing three-class notebook and its saved results. The new recordings have not been added to training or used to change the existing split.
 
 Phone device IDs identify hardware, not participants. Add verified participant/session labels and adjust grouping before evaluating performance on unseen players or sessions. Adding or renaming recordings can change the provisional split; freeze the inventory and split before evaluation.
 
