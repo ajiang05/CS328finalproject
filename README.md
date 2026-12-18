@@ -34,6 +34,20 @@ Single-stroke labels come from recording names. The two sequence files keep blan
 
 **overhead → forehand → backhand → forehand slice → backhand slice**
 
+### Real-play recordings with ball contact
+
+Twenty-six additional recordings are stored separately from the original simulated swings: the first batch of ten contains overhead smashes, the second batch of ten contains backhand hits, and the third batch of six contains forehand hits with ten reps per recording.
+
+- ZIPs: `archives/overhead_real_contact/`, `archives/backhand_real_contact/`, and `archives/forehand_real_contact/`.
+- Extracted sensor CSVs: matching folders under `dataset/<stroke>_real_contact/<recording_id>/`.
+- Inventory and provenance: [dataset/real_contact_manifest.csv](dataset/real_contact_manifest.csv).
+
+The six forehand ZIPs and recording folders use `forehand_real_contact_10rep-<original_timestamp>` names. The manifest preserves all original archive filenames in `original_archive_name`; overhead and backhand archive names are unchanged.
+
+The user identified these recordings as overhead smashes, backhand hits, and forehand hits from real play with ball contact; the earlier collection used simulated swings while holding the phone, without ball contact. Their class labels are `overhead`, `backhand`, and `forehand`; `real_play_ball_contact` records the collection condition, not a new stroke class. Labels describe the recording's stroke type, not individually verified event times. The six forehand recordings have user-reported `expected_rep_count=10`; counts for the earlier two batches remain unknown and blank.
+
+The manifest includes archive SHA-256 checksums and reserves these recordings for separate real-contact evaluation. The current notebook reads only the two original manifests, so these twenty-six recordings are not yet included in training, evaluation, or the saved results. There are now 127 recordings on disk: the existing 101 plus these 26.
+
 ## Processing and feature exploration
 
 The loader checks sensor columns, finite measurements, increasing timestamps, sample rates, and gaps. It aligns accelerometer and gyroscope measurements at 100 Hz over their common coverage, without extrapolation or interpolation across gaps longer than 100 ms. Sensor values remain in native export units.
